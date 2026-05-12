@@ -1,32 +1,27 @@
-'use strict';
+import sass from 'node-sass';
+import os from 'node:os';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import customImporter from './customImporter.mjs';
+import customFunctions from './customFunctions.mjs';
 
-var sass = require('node-sass');
-var os = require('os');
-var fs = require('fs');
-var path = require('path');
-var customImporter = require('./customImporter.js');
-var customFunctions = require('./customFunctions.js');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const testFolder = path.resolve(__dirname, '../');
+const error = 'error';
 
-var testFolder = path.resolve(__dirname, '../');
-var error = 'error';
-
-function createSpec(ext) {
-    var basePath = path.join(testFolder, ext);
-    var testNodeModules = path.relative(basePath, path.join(testFolder, 'node_modules')) + path.sep;
-    var pathToBootstrap = path.relative(basePath, path.resolve(testFolder, '..', 'node_modules', 'bootstrap-sass'));
+export default function createSpec(ext) {
+    const basePath = path.join(testFolder, ext);
+    const testNodeModules = path.relative(basePath, path.join(testFolder, 'node_modules')) + path.sep;
+    const pathToBootstrap = path.relative(basePath, path.resolve(testFolder, '..', 'node_modules', 'bootstrap-sass'));
 
     fs.readdirSync(path.join(testFolder, ext))
-        .filter(function (file) {
-            return path.extname(file) === '.' + ext && file.slice(0, error.length) !== error;
-        })
-        .map(function (file) {
-            var fileName = path.join(basePath, file);
-            var fileWithoutExt = file.slice(0, -ext.length - 1);
-            var sassOptions;
-            var css;
-
-            sassOptions = {
-                importer: function (url) {
+        .filter((file) => path.extname(file) === '.' + ext && file.slice(0, error.length) !== error)
+        .map((file) => {
+            const fileName = path.join(basePath, file);
+            const fileWithoutExt = file.slice(0, -ext.length - 1);
+            const sassOptions = {
+                importer(url) {
                     if (url === 'import-with-custom-logic') {
                         return customImporter.returnValue;
                     }
@@ -53,9 +48,7 @@ function createSpec(ext) {
                 sassOptions.file = fileName;
             }
 
-            css = sass.renderSync(sassOptions).css;
+            const css = sass.renderSync(sassOptions).css;
             fs.writeFileSync(path.join(basePath, 'spec', fileWithoutExt + '.css'), css, 'utf8');
         });
 }
-
-module.exports = createSpec;
